@@ -1,0 +1,40 @@
+name: Deploy GoDaddy (cPanel)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-godaddy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Só os arquivos do site vão para o servidor.
+      # Ao criar novos arquivos do site (imagens, CSS etc.), inclua-os aqui.
+      - name: Separar os arquivos do site
+        run: |
+          mkdir site
+          cp index.html site/
+
+      - name: Enviar por FTPS
+        uses: SamKirkland/FTP-Deploy-Action@3a9c65ae0fc12ac924ccef8afc26941cc43aad0b # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: strict
+          local-dir: ./site/
+          # Raiz da conta FTP: a conta deve apontar para a pasta do site (ex.: public_html).
+          server-dir: ./
